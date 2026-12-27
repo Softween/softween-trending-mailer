@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Automated daily GitHub Trending email digest. Cloudflare Worker with Cron Trigger sends a daily email with AI-powered summaries of all trending repos (daily/weekly/monthly).
+Automated daily GitHub Trending email digest. Cloudflare Worker with Cron Trigger sends a daily email with AI-powered summaries of all trending repos (daily/weekly/monthly) and stores them in the D1 database that softween-trending-web reads.
 
 ## Commands
 
@@ -24,11 +24,21 @@ npm run test         # Run tests with Vitest
 
 ## Architecture
 
-Cron (04:00 UTC / 07:00 TR) -> Scrape GitHub Trending (3 pages) -> Fetch READMEs -> AI Summarize -> Executive Summary -> Build ONE combined HTML Email -> Send via Gmail
+Cron (04:00 UTC / 07:00 TR) -> Scrape GitHub Trending (3 pages) -> Fetch READMEs -> AI Summarize -> Save snapshot and daily blog post to D1 -> Executive Summary -> Build ONE combined HTML Email -> Send via Gmail to `RECIPIENT_EMAIL`, then to every active subscriber with a personal unsubscribe link
 
-One email per run (not one per period). Daily repos get full AI cards; weekly and
+One email per recipient and run (not one per period). Daily repos get full AI cards; weekly and
 monthly render as compact rows capped at `COMPACT_LIMIT` so the message stays
-under Gmail's ~102KB clipping threshold. A size-guard test enforces this.
+under Gmail's ~102KB clipping threshold; if it is still over `MAX_HTML_BYTES`, fewer
+daily repos get a full card. A size-guard test enforces this.
+
+HTTP routes:
+
+- 🔴 `GET /trigger` (Bearer `TRIGGER_SECRET`) runs the whole digest. On the deployed Worker it mails every subscriber, so it is not a test call.
+- `POST /send-confirm` (Bearer `CONFIRM_SECRET`) mails the opt-in link; softween-trending-web calls it.
+
+## Deploy
+
+A push to `main` typechecks, tests and deploys (`.github/workflows/deploy.yml`); a pull request only runs the checks. CI applies no D1 migrations (`migrations/`).
 
 ## Secrets (via wrangler secret put)
 
@@ -37,16 +47,12 @@ GMAIL_PRIVATE_KEY   - RSA private key
 GMAIL_SENDER_EMAIL  - alerts@yourdomain.com
 RECIPIENT_EMAIL     - you@example.com (digest recipient)
 GITHUB_TOKEN        - GitHub PAT (read-only, public repos)
+TRIGGER_SECRET      - Bearer token for GET /trigger
+CONFIRM_SECRET      - Bearer token for POST /send-confirm (shared with softween-trending-web)
+
+Optional: PRIORITY_KEYWORDS (repo ranking), UNSUBSCRIBE_BASE_URL (default https://trends.softween.com)
 
 ## Cloudflare Bindings
 
 AI - Workers AI - Repo summaries
-
-## graphify
-
-This project has a graphify knowledge graph at graphify-out/.
-
-Rules:
-- Before answering architecture or codebase questions, read graphify-out/GRAPH_REPORT.md for god nodes and community structure
-- If graphify-out/wiki/index.md exists, navigate it instead of reading raw files
-- After modifying code files in this session, run `python3 -c "from graphify.watch import _rebuild_code; from pathlib import Path; _rebuild_code(Path('.'))"` to keep the graph current
+DB - D1 `github-trending-db` - Snapshots, blog posts, subscribers
