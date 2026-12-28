@@ -1,5 +1,5 @@
 import type { EnrichedRepo, TrendingDigest } from '../types';
-import { stripThinkTags } from './ai-summarizer';
+import { repoText, stripThinkTags } from './ai-summarizer';
 
 const AI_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
@@ -30,8 +30,7 @@ Yalnizca gecerli JSON dondur, markdown yok, aciklama yok:
 
 function repoLine(repo: EnrichedRepo): string {
   const lang = repo.language ?? 'belirtilmemis';
-  const desc = repo.aiSummary?.summary ?? repo.description ?? '';
-  return `- ${repo.fullName} (${lang}, +${repo.periodStars} ${repo.periodLabel}): ${desc.slice(0, 240)}`;
+  return `- ${repo.fullName} (${lang}, +${repo.periodStars} ${repo.periodLabel}): ${repoText(repo).slice(0, 240)}`;
 }
 
 function periodBlock(label: string, repos: EnrichedRepo[]): string {
@@ -100,7 +99,7 @@ export async function generateExecutiveSummary(
     const text = (response as { response?: string }).response ?? '';
     const parsed = parseExecSummaryResponse(text);
     if (!parsed) {
-      console.log(`[exec-summary] Parse failed, raw response: ${text.substring(0, 200)}`);
+      console.log(`[exec-summary] Parse failed, reply of ${text.length} characters`);
     }
     return parsed;
   } catch (err) {

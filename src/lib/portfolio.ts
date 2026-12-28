@@ -158,7 +158,7 @@ export async function generatePortfolioMatches(
     const text = (response as { response?: string }).response ?? '';
     const parsed = parsePortfolioResponse(text, candidates);
     if (!parsed || parsed.length === 0) {
-      console.log(`[portfolio] No usable matches, raw response: ${text.substring(0, 200)}`);
+      console.log(`[portfolio] No usable matches, reply of ${text.length} characters`);
       return null;
     }
     return parsed;

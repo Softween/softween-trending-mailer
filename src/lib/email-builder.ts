@@ -1,4 +1,5 @@
 import type { EnrichedRepo, TrendingDigest } from '../types';
+import { PERIOD_TR } from './ai-summarizer';
 import type { ExecutiveSummary } from './exec-summary';
 import type { PortfolioMatch } from './portfolio';
 
@@ -52,7 +53,7 @@ function buildRepoCard(repo: EnrichedRepo, rank: number, period: TrendPeriod): s
           ${repo.language ? `<span style="display:inline-block;background:#1f2937;padding:2px 8px;border-radius:4px;margin-right:8px;">${escapeHtml(repo.language)}</span>` : ''}
           <span style="margin-right:10px;">⭐ ${formatNumber(repo.stars)}</span>
           <span style="margin-right:10px;">🍴 ${formatNumber(repo.forks)}</span>
-          ${repo.periodStars > 0 ? `<span style="background:#3b2308;color:#f0883e;padding:2px 8px;border-radius:4px;font-weight:600;">🔥 +${formatNumber(repo.periodStars)} ${escapeHtml(repo.periodLabel)}</span>` : ''}
+          ${repo.periodStars > 0 ? `<span style="background:#3b2308;color:#f0883e;padding:2px 8px;border-radius:4px;font-weight:600;">🔥 +${formatNumber(repo.periodStars)} ${escapeHtml(PERIOD_TR[repo.periodLabel] ?? repo.periodLabel)}</span>` : ''}
         </div>
 
         <!-- Original Description -->
@@ -67,9 +68,11 @@ function buildRepoCard(repo: EnrichedRepo, rank: number, period: TrendPeriod): s
           <div style="margin-bottom:10px;color:#e6edf3;font-size:14px;line-height:1.6;">
             ${escapeHtml(summary.summary)}
           </div>
+          ${summary.targetAudience ? `
           <div style="margin-bottom:8px;color:#a5d6ff;font-size:13px;">
             🎯 <strong>Hedef Kitle:</strong> ${escapeHtml(summary.targetAudience)}
           </div>
+          ` : ''}
           ${highlightsHtml ? `
           <div style="margin-top:8px;">
             <div style="color:#7d8590;font-size:12px;font-weight:600;margin-bottom:4px;">TEMEL ÖZELLİKLER</div>
@@ -160,7 +163,7 @@ function buildCompactSection(repos: EnrichedRepo[], period: TrendPeriod, titleOv
     ${omitted > 0 ? `
     <tr>
       <td style="padding:10px 24px 0;color:#7d8590;font-size:12px;">
-        + ${omitted} repo daha — tamami <a href="https://trends.softween.com" style="color:#58a6ff;text-decoration:none;">trends.softween.com</a>'da.
+        + ${omitted} repo daha, tamamı <a href="https://trends.softween.com" style="color:#58a6ff;text-decoration:none;">trends.softween.com</a>'da.
       </td>
     </tr>` : ''}`;
 }
@@ -225,9 +228,9 @@ export function buildConfirmEmailHtml(confirmUrl: string): string {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0d1117;"><tr><td align="center" style="padding:40px 20px;">
     <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color:#161b22;border-radius:12px;border:1px solid #30363d;">
       <tr><td style="padding:32px;text-align:center;">
-        <h1 style="margin:0 0 12px;color:#e6edf3;font-size:20px;">Aboneligini onayla</h1>
-        <p style="margin:0 0 24px;color:#7d8590;font-size:14px;">GitHub Trending gunluk Turkce digest'e abone olmak icin asagidaki baglantiya tikla. Bu istegi sen yapmadiysan bu e-postayi gormezden gelebilirsin.</p>
-        <a href="${escapeHtml(confirmUrl)}" style="display:inline-block;padding:12px 28px;background-color:#238636;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">Aboneligi Onayla</a>
+        <h1 style="margin:0 0 12px;color:#e6edf3;font-size:20px;">Aboneliğini onayla</h1>
+        <p style="margin:0 0 24px;color:#7d8590;font-size:14px;">GitHub Trending günlük Türkçe digest'e abone olmak için aşağıdaki bağlantıya tıkla. Bu isteği sen yapmadıysan bu e-postayı görmezden gelebilirsin.</p>
+        <a href="${escapeHtml(confirmUrl)}" style="display:inline-block;padding:12px 28px;background-color:#238636;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">Aboneliği Onayla</a>
       </td></tr>
     </table>
   </td></tr></table>
@@ -260,7 +263,7 @@ export function buildEmailHtml(
         digest.daily.slice(0, fullCount),
         'daily',
       ),
-      buildCompactSection(digest.daily.slice(fullCount), 'daily', `${PERIOD_META.daily.title} (devami)`),
+      buildCompactSection(digest.daily.slice(fullCount), 'daily', `${PERIOD_META.daily.title} (devamı)`),
       buildCompactSection(digest.weekly, 'weekly'),
       buildCompactSection(digest.monthly, 'monthly'),
     ].join('');
@@ -298,9 +301,9 @@ function renderDocument(
           <tr>
             <td style="padding:20px;text-align:center;border-top:1px solid #30363d;">
               <p style="margin:0;color:#484f58;font-size:12px;">
-                Cloudflare Workers AI ile olusturuldu · <a href="https://github.com/trending" style="color:#58a6ff;text-decoration:none;">github.com/trending</a>
+                Cloudflare Workers AI ile oluşturuldu · <a href="https://github.com/trending" style="color:#58a6ff;text-decoration:none;">github.com/trending</a>
               </p>
-              ${unsubscribeUrl ? `<p style="margin:8px 0 0;color:#484f58;font-size:11px;">Bu bulteni trends.softween.com uzerinden istediniz. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#7d8590;text-decoration:underline;">Abonelikten cik</a>.</p>` : ''}
+              ${unsubscribeUrl ? `<p style="margin:8px 0 0;color:#484f58;font-size:11px;">Bu bülteni trends.softween.com üzerinden istediniz. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#7d8590;text-decoration:underline;">Abonelikten çık</a>.</p>` : ''}
             </td>
           </tr>
         </table>

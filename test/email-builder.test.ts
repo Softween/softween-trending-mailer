@@ -7,6 +7,7 @@ import {
   COMPACT_LIMIT,
   MAX_HTML_BYTES,
 } from '../src/lib/email-builder';
+import { fallbackSummary } from '../src/lib/ai-summarizer';
 import type { PortfolioMatch } from '../src/lib/portfolio';
 import type { ExecutiveSummary } from '../src/lib/exec-summary';
 import type { EnrichedRepo, TrendingDigest } from '../src/types';
@@ -146,6 +147,16 @@ describe('buildEmailHtml', () => {
     expect(weeklyHtml).not.toContain('KULLANIM ÖRNEĞİ');
   });
 
+  it('leaves the audience line out when the card has only the fallback text', () => {
+    const repo = makeEnrichedRepo();
+    const html = buildEmailHtml(
+      { ...digest, daily: [{ ...repo, aiSummary: fallbackSummary(repo) }], weekly: [], monthly: [] },
+      null,
+    );
+    expect(html).toContain('Türkçe analiz şu an hazır değil');
+    expect(html).not.toContain('Hedef Kitle');
+  });
+
   it('caps compact lists and discloses how many were left out', () => {
     const many = Array.from({ length: COMPACT_LIMIT + 7 }, (_, i) =>
       makeEnrichedRepo({ fullName: `weekly/repo-${i}` }),
@@ -205,7 +216,7 @@ describe('buildEmailHtml', () => {
     );
     expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(MAX_HTML_BYTES);
     // Degrades by demoting daily cards, not by dropping them silently
-    expect(html).toContain('Günlük Trending (devami)');
+    expect(html).toContain('Günlük Trending (devamı)');
   });
 
   it('renders the new Turkish labels', () => {

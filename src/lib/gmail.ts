@@ -112,7 +112,7 @@ const sanitizeHeader = (v: string): string => v.replace(/[\r\n]+/g, ' ').trim();
  */
 export function assertValidRecipient(to: string): void {
   if (/[\r\n]/.test(to) || !EMAIL_REGEX.test(to)) {
-    throw new Error(`Invalid recipient email address: ${JSON.stringify(to)}`);
+    throw new Error('Invalid recipient email address');
   }
 }
 

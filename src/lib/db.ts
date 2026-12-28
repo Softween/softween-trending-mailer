@@ -76,6 +76,17 @@ export async function saveSnapshot(
   return snapshotId;
 }
 
+/** Every ai_summary JSON stored for a repo, newest first. */
+export async function getStoredSummaries(db: D1Database, fullName: string): Promise<string[]> {
+  const result = await db
+    .prepare(
+      'SELECT ai_summary FROM trending_repos WHERE full_name = ? AND ai_summary IS NOT NULL ORDER BY created_at DESC',
+    )
+    .bind(fullName)
+    .all<{ ai_summary: string }>();
+  return (result.results ?? []).map((row) => row.ai_summary);
+}
+
 export async function getActiveSubscribers(
   db: D1Database,
 ): Promise<Array<{ email: string; unsubscribe_token: string }>> {

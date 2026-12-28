@@ -45,7 +45,7 @@ app.post('/send-confirm', async (c) => {
   try {
     await sendEmail(c.env, {
       to: email,
-      subject: 'Aboneligini onayla - GitHub Trending Digest',
+      subject: 'Aboneliğini onayla - GitHub Trending Digest',
       html: buildConfirmEmailHtml(confirmUrl),
     });
     return c.json({ success: true });
@@ -119,7 +119,7 @@ async function runDigest(env: Env): Promise<{ success: boolean; repoCount: numbe
       repo,
       readme: readmes.get(repo.fullName) ?? null,
     }));
-    const summaries = await summarizeReposBatch(env.AI, reposWithReadmes, 5);
+    const summaries = await summarizeReposBatch(env.AI, env.DB, reposWithReadmes, 5);
 
     // 5. Build enriched digest (optional operator-defined priority via env)
     const priorityWeights = parsePriorityKeywords(env.PRIORITY_KEYWORDS);
@@ -209,7 +209,7 @@ async function runDigest(env: Env): Promise<{ success: boolean; repoCount: numbe
             ok++;
           } catch (err) {
             failed++;
-            console.error(`[digest] Subscriber send failed for ${sub.email}: ${err instanceof Error ? err.message : String(err)}`);
+            console.error(`[digest] Subscriber send failed: ${err instanceof Error ? err.message : String(err)}`);
           }
         }
         console.log(`[digest] Subscriber fan-out done: ${ok} sent, ${failed} failed`);

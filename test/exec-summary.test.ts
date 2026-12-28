@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fallbackSummary } from '../src/lib/ai-summarizer';
 import { buildExecSummaryPrompt, parseExecSummaryResponse } from '../src/lib/exec-summary';
 import type { EnrichedRepo, TrendingDigest } from '../src/types';
 
@@ -49,6 +50,13 @@ describe('buildExecSummaryPrompt', () => {
     const prompt = buildExecSummaryPrompt({ ...digest, daily: [repo] });
     expect(prompt).toContain('AI tarafindan yazilmis ozet');
     expect(prompt).not.toContain('raw description');
+  });
+
+  it('uses the raw description when there is no real analysis', () => {
+    const repo = makeRepo('no/analysis', { description: 'raw description' });
+    const prompt = buildExecSummaryPrompt({ ...digest, daily: [{ ...repo, aiSummary: fallbackSummary(repo) }] });
+    expect(prompt).toContain('raw description');
+    expect(prompt).not.toContain('hazır değil');
   });
 });
 

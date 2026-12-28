@@ -1,4 +1,5 @@
 import type { TrendingDigest } from '../types';
+import { repoText } from './ai-summarizer';
 
 export async function generateBlogPost(
   ai: Ai,
@@ -12,10 +13,9 @@ export async function generateBlogPost(
     ...digest.monthly.slice(0, 2),
   ];
 
-  const repoSummaries = topRepos.map(r => {
-    const s = r.aiSummary;
-    return `- ${r.fullName} (${r.language}, ⭐${r.stars}): ${s?.summary ?? r.description}`;
-  }).join('\n');
+  const repoSummaries = topRepos
+    .map(r => `- ${r.fullName} (${r.language}, ⭐${r.stars}): ${repoText(r)}`)
+    .join('\n');
 
   const response = await ai.run('@cf/meta/llama-4-scout-17b-16e-instruct', {
     messages: [
