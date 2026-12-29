@@ -5,28 +5,24 @@ const AI_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
 export interface PortfolioProject {
   id: string;
-  label: string;
   /** One line: what it is, the stack, and what it currently needs. */
   description: string;
 }
 
-/** Editable list of Bilal's projects. The model may only pick ids from here. */
-export const PORTFOLIO: readonly PortfolioProject[] = [
-  { id: 'glossgo-be', label: 'glossgo-be', description: 'beauty marketplace backend (TR+US), Cloudflare Workers + Hono + Supabase; needs API performance, queues, auth, observability' },
-  { id: 'glossgo-fe', label: 'glossgo-fe', description: 'Next.js on Cloudflare: customer, partner, admin apps and salon vanity sites; needs UI components, i18n, performance, e2e testing' },
-  { id: 'glossgo-mobile', label: 'glossgo-mobile', description: 'Expo / React Native customer and partner apps; needs native UX, push, store release automation' },
-  { id: 'glossgo-whatsapp', label: 'glossgo-whatsapp', description: 'WhatsApp booking assistant; needs conversational agents, LLM tool use, message flows' },
-  { id: 'glossgo-studio', label: 'glossgo-studio', description: 'brand videos and image generation with Remotion/hyperframes; needs video, image and motion generation tooling' },
-  { id: 'glossgo-crawler', label: 'glossgo-crawler', description: 'Apify + Playwright salon data collection; needs scraping, anti-bot, browser automation, data extraction' },
-  { id: 'getfund', label: 'getfund', description: 'getfund.space: startup funding program discovery plus an agent autopilot that fills applications; needs browser agents, form filling, LLM agents, document parsing' },
-  { id: 'softween-exam-world', label: 'softween-exam-world', description: 'Turkish exam prep site built with Astro; needs content tooling, quiz UX, SEO' },
-  { id: 'softween-storyloom', label: 'softween-storyloom', description: 'story app, web and mobile; needs text/voice generation, reader UX' },
-  { id: 'softween-trending', label: 'softween-trending', description: 'this digest plus trends.softween.com; needs scraping, summarization, email delivery' },
-  { id: 'softween-hub', label: 'softween-hub', description: 'internal dashboard on Cloudflare with D1; needs dashboards, admin UI, data viz' },
-  { id: 'autoder', label: 'autoder', description: 'automotive platform: API, crawler, frontend; needs listing data pipelines, search, pricing' },
-  { id: 'fumbahome', label: 'fumbahome', description: 'real-estate website; needs listings UX, maps, SEO' },
-  { id: 'dev-tooling', label: 'dev-tooling', description: "Bilal's Claude Code setup: skills, agents, token cost reduction, security auditing; needs agent tooling, context/cost reduction, secret scanning, code review automation" },
-];
+/**
+ * Parse the optional PORTFOLIO_PROJECTS env value, one "id: description" per line.
+ * Like PRIORITY_KEYWORDS the list is intentionally NOT in the source: this repo is
+ * public, and the list names internal projects and what each one needs.
+ * Empty/undefined => [] => the digest goes out without the portfolio section.
+ */
+export function parsePortfolioProjects(raw: string | undefined): PortfolioProject[] {
+  return (raw ?? '').split('\n').flatMap((line) => {
+    const cut = line.indexOf(':');
+    const id = line.slice(0, cut).trim();
+    const description = line.slice(cut + 1).trim();
+    return cut > 0 && id && description ? [{ id, description }] : [];
+  });
+}
 
 /** Domains whose mailboxes may see internal project names and needs. */
 export const INTERNAL_DOMAINS = ['glossgo.com', 'softween.com', 'getfund.space'] as const;
@@ -90,14 +86,18 @@ Kurallar:
 Yalnizca gecerli JSON dizisi dondur, markdown yok, aciklama yok:
 [{"repo":"owner/name","project":"id","use":"..."}]`;
 
-export function buildPortfolioPrompt(candidates: Candidate[]): string {
-  const projects = PORTFOLIO.map((p) => `- ${p.id}: ${p.description}`).join('\n');
+export function buildPortfolioPrompt(candidates: Candidate[], projects: PortfolioProject[]): string {
+  const projectLines = projects.map((p) => `- ${p.id}: ${p.description}`).join('\n');
   const repos = candidates.map((c) => `- ${c.fullName}: ${c.description}`).join('\n');
-  return `PROJELER:\n${projects}\n\nBUGUNUN REPOLARI:\n${repos}`;
+  return `PROJELER:\n${projectLines}\n\nBUGUNUN REPOLARI:\n${repos}`;
 }
 
 /** Parses and validates the model output; invalid items are dropped, result capped. */
-export function parsePortfolioResponse(text: string, candidates: Candidate[]): PortfolioMatch[] | null {
+export function parsePortfolioResponse(
+  text: string,
+  candidates: Candidate[],
+  projects: PortfolioProject[],
+): PortfolioMatch[] | null {
   try {
     const cleaned = stripThinkTags(text);
     const m = cleaned.match(/\[[\s\S]*\]/);
@@ -106,7 +106,7 @@ export function parsePortfolioResponse(text: string, candidates: Candidate[]): P
     if (!Array.isArray(parsed)) return null;
 
     const byName = new Map(candidates.map((c) => [c.fullName.toLowerCase(), c]));
-    const projects = new Map(PORTFOLIO.map((p) => [p.id, p]));
+    const projectIds = new Set(projects.map((p) => p.id));
     const usedRepos = new Set<string>();
     const out: PortfolioMatch[] = [];
 
@@ -115,12 +115,12 @@ export function parsePortfolioResponse(text: string, candidates: Candidate[]): P
       const { repo, project, use } = item as Record<string, unknown>;
       if (typeof repo !== 'string' || typeof project !== 'string' || typeof use !== 'string') continue;
       const cand = byName.get(repo.trim().toLowerCase());
-      const proj = projects.get(project.trim());
+      const projectId = project.trim();
       const useText = use.trim();
-      if (!cand || !proj || useText === '' || useText.length > MAX_USE_CHARS) continue;
+      if (!cand || !projectIds.has(projectId) || useText === '' || useText.length > MAX_USE_CHARS) continue;
       if (usedRepos.has(cand.fullName)) continue;
       usedRepos.add(cand.fullName);
-      out.push({ repo: cand.fullName, projectId: proj.id, projectLabel: proj.label, use: useText, url: cand.url });
+      out.push({ repo: cand.fullName, projectId, projectLabel: projectId, use: useText, url: cand.url });
       if (out.length >= MAX_MATCHES) break;
     }
     return out;
@@ -137,7 +137,12 @@ export function parsePortfolioResponse(text: string, candidates: Candidate[]): P
 export async function generatePortfolioMatches(
   ai: Ai,
   digest: TrendingDigest,
+  projects: PortfolioProject[],
 ): Promise<PortfolioMatch[] | null> {
+  if (projects.length === 0) {
+    console.log('[portfolio] PORTFOLIO_PROJECTS is not set, no section');
+    return null;
+  }
   const candidates = collectCandidates(digest);
   if (candidates.length === 0) return null;
 
@@ -146,7 +151,7 @@ export async function generatePortfolioMatches(
     const call = ai.run(AI_MODEL, {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: buildPortfolioPrompt(candidates) },
+        { role: 'user', content: buildPortfolioPrompt(candidates, projects) },
       ],
       max_tokens: 900,
       temperature: 0.2,
@@ -156,7 +161,7 @@ export async function generatePortfolioMatches(
     });
     const response = await Promise.race([call, timeout]);
     const text = (response as { response?: string }).response ?? '';
-    const parsed = parsePortfolioResponse(text, candidates);
+    const parsed = parsePortfolioResponse(text, candidates, projects);
     if (!parsed || parsed.length === 0) {
       console.log(`[portfolio] No usable matches, reply of ${text.length} characters`);
       return null;

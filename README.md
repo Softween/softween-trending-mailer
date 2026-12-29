@@ -64,3 +64,8 @@ test asserts it.
 
 `PRIORITY_KEYWORDS` env'i boşsa digest saf yıldız sırasıyla gider (tarafsız).
 `salon:6, pricing:4` gibi `keyword:weight` listesi vererek operatör kendi önceliğini enjekte edebilir; liste koda gömülü değildir.
+
+## Optional portfolio section
+
+`PORTFOLIO_PROJECTS` env'i doluysa digest'e "bugünün repoları hangi projeye yarar" bölümü eklenir; bölüm yalnız iç adreslere gider.
+Her satır bir proje: `kimlik: ne olduğu, neye ihtiyacı olduğu`. Boşsa bölüm çıkmaz; liste koda gömülü değildir.

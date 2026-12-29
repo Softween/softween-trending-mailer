@@ -50,7 +50,7 @@ GITHUB_TOKEN        - GitHub PAT (read-only, public repos)
 TRIGGER_SECRET      - Bearer token for GET /trigger
 CONFIRM_SECRET      - Bearer token for POST /send-confirm (shared with softween-trending-web)
 
-Optional: PRIORITY_KEYWORDS (repo ranking), UNSUBSCRIBE_BASE_URL (default https://trends.softween.com)
+Optional: PRIORITY_KEYWORDS (repo ranking), PORTFOLIO_PROJECTS (one `id: description` per line, source Doppler `softween-trending/prd`; this repo is public, so never put the list in the source), UNSUBSCRIBE_BASE_URL (default https://trends.softween.com)
 
 ## Cloudflare Bindings
 

@@ -7,4 +7,7 @@ TRIGGER_SECRET=some-long-random-string
 CONFIRM_SECRET=shared-secret-with-web
 # Optional: bias ranking, comma-separated keyword:weight. Empty = neutral.
 PRIORITY_KEYWORDS=
+# Optional: portfolio section for internal mailboxes, one "id: what it is, what it needs"
+# per line (\n inside double quotes). Empty = no section.
+PORTFOLIO_PROJECTS=
 UNSUBSCRIBE_BASE_URL=https://trends.softween.com
