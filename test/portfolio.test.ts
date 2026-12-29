@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  PORTFOLIO,
   MAX_MATCHES,
   isBlockedRepo,
   isInternalRecipient,
   collectCandidates,
+  parsePortfolioProjects,
   parsePortfolioResponse,
   generatePortfolioMatches,
 } from '../src/lib/portfolio';
@@ -28,13 +28,32 @@ const makeRepo = (fullName: string, description = 'A useful tool'): EnrichedRepo
 
 const names = ['a/one', 'a/two', 'a/three', 'a/four', 'a/five', 'a/six', 'a/seven'];
 const candidates = names.map((n) => ({ fullName: n, description: 'd', url: `https://github.com/${n}` }));
-const pid = PORTFOLIO[0].id;
+const projects = parsePortfolioProjects('bakery: online shop: Hono API, needs search\nlibrary: reading app');
+const pid = 'bakery';
+
+describe('parsePortfolioProjects', () => {
+  it('reads one project per line and cuts at the first colon', () => {
+    expect(projects).toEqual([
+      { id: 'bakery', description: 'online shop: Hono API, needs search' },
+      { id: 'library', description: 'reading app' },
+    ]);
+  });
+
+  it('skips blank and incomplete lines', () => {
+    expect(parsePortfolioProjects('\n  \nno colon\n: no id\nempty:\r\n a : b \r\n')).toEqual([{ id: 'a', description: 'b' }]);
+  });
+
+  it('gives an empty list when the env value is not set', () => {
+    expect(parsePortfolioProjects(undefined)).toEqual([]);
+    expect(parsePortfolioProjects('')).toEqual([]);
+  });
+});
 
 describe('parsePortfolioResponse', () => {
   it('parses valid items and fills label and url', () => {
-    const out = parsePortfolioResponse(JSON.stringify([{ repo: 'a/one', project: pid, use: 'Faydali.' }]), candidates);
+    const out = parsePortfolioResponse(JSON.stringify([{ repo: 'a/one', project: pid, use: 'Faydali.' }]), candidates, projects);
     expect(out).toEqual([
-      { repo: 'a/one', projectId: pid, projectLabel: PORTFOLIO[0].label, use: 'Faydali.', url: 'https://github.com/a/one' },
+      { repo: 'a/one', projectId: pid, projectLabel: pid, use: 'Faydali.', url: 'https://github.com/a/one' },
     ]);
   });
 
@@ -46,6 +65,7 @@ describe('parsePortfolioResponse', () => {
         { repo: 'a/two', project: pid, use: 'ok' },
       ]),
       candidates,
+      projects,
     );
     expect(out?.map((m) => m.repo)).toEqual(['a/two']);
   });
@@ -58,13 +78,14 @@ describe('parsePortfolioResponse', () => {
         { repo: 'a/three', project: pid, use: 'x'.repeat(200) },
       ]),
       candidates,
+      projects,
     );
     expect(out?.map((m) => m.repo)).toEqual(['a/three']);
   });
 
   it('caps at 5 matches', () => {
     const items = names.map((repo) => ({ repo, project: pid, use: 'ok' }));
-    const out = parsePortfolioResponse(JSON.stringify(items), candidates);
+    const out = parsePortfolioResponse(JSON.stringify(items), candidates, projects);
     expect(out).toHaveLength(MAX_MATCHES);
   });
 
@@ -72,25 +93,26 @@ describe('parsePortfolioResponse', () => {
     const out = parsePortfolioResponse(
       JSON.stringify([null, 'str', { repo: 'a/one', project: pid, use: 'a' }, { repo: 'A/ONE', project: pid, use: 'b' }]),
       candidates,
+      projects,
     );
     expect(out).toHaveLength(1);
   });
 
   it('returns null for non-JSON and empty input', () => {
-    expect(parsePortfolioResponse('', candidates)).toBeNull();
-    expect(parsePortfolioResponse('no json here', candidates)).toBeNull();
-    expect(parsePortfolioResponse('[not valid json]', candidates)).toBeNull();
+    expect(parsePortfolioResponse('', candidates, projects)).toBeNull();
+    expect(parsePortfolioResponse('no json here', candidates, projects)).toBeNull();
+    expect(parsePortfolioResponse('[not valid json]', candidates, projects)).toBeNull();
   });
 
   it('returns an empty array for an empty JSON list', () => {
-    expect(parsePortfolioResponse('[]', candidates)).toEqual([]);
+    expect(parsePortfolioResponse('[]', candidates, projects)).toEqual([]);
   });
 
   it('tolerates code fences, prose and think tags around the array', () => {
     const arr = JSON.stringify([{ repo: 'a/one', project: pid, use: 'ok' }]);
-    expect(parsePortfolioResponse('```json\n' + arr + '\n```', candidates)).toHaveLength(1);
-    expect(parsePortfolioResponse('Iste sonuc:\n' + arr + '\nUmarim yardimci olur.', candidates)).toHaveLength(1);
-    expect(parsePortfolioResponse('<think>[1,2]</think>' + arr, candidates)).toHaveLength(1);
+    expect(parsePortfolioResponse('```json\n' + arr + '\n```', candidates, projects)).toHaveLength(1);
+    expect(parsePortfolioResponse('Iste sonuc:\n' + arr + '\nUmarim yardimci olur.', candidates, projects)).toHaveLength(1);
+    expect(parsePortfolioResponse('<think>[1,2]</think>' + arr, candidates, projects)).toHaveLength(1);
   });
 });
 
@@ -148,35 +170,42 @@ describe('generatePortfolioMatches', () => {
     const ai = {
       run: vi.fn().mockResolvedValue({ response: JSON.stringify([{ repo: 'a/one', project: pid, use: 'ok' }]) }),
     } as unknown as Ai;
-    const out = await generatePortfolioMatches(ai, digest);
+    const out = await generatePortfolioMatches(ai, digest, projects);
     expect(out?.[0].repo).toBe('a/one');
   });
 
   it('returns null when the AI binding throws', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const ai = { run: vi.fn().mockRejectedValue(new Error('boom')) } as unknown as Ai;
-    expect(await generatePortfolioMatches(ai, digest)).toBeNull();
+    expect(await generatePortfolioMatches(ai, digest, projects)).toBeNull();
   });
 
   it('returns null when the AI never responds (30s timeout)', async () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const ai = { run: vi.fn().mockReturnValue(new Promise(() => {})) } as unknown as Ai;
-    const p = generatePortfolioMatches(ai, digest);
+    const p = generatePortfolioMatches(ai, digest, projects);
     await vi.advanceTimersByTimeAsync(30_001);
     expect(await p).toBeNull();
+  });
+
+  it('returns null without calling the AI when no projects are set', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const ai = { run: vi.fn() } as unknown as Ai;
+    expect(await generatePortfolioMatches(ai, digest, [])).toBeNull();
+    expect(ai.run).not.toHaveBeenCalled();
   });
 
   it('returns null without calling the AI when no candidates remain', async () => {
     const ai = { run: vi.fn() } as unknown as Ai;
     const blocked: TrendingDigest = { ...digest, daily: [makeRepo('b/nsfw-thing')] };
-    expect(await generatePortfolioMatches(ai, blocked)).toBeNull();
+    expect(await generatePortfolioMatches(ai, blocked, projects)).toBeNull();
     expect(ai.run).not.toHaveBeenCalled();
   });
 
   it('returns null when the response has no usable matches', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const ai = { run: vi.fn().mockResolvedValue({ response: '[]' }) } as unknown as Ai;
-    expect(await generatePortfolioMatches(ai, digest)).toBeNull();
+    expect(await generatePortfolioMatches(ai, digest, projects)).toBeNull();
   });
 });

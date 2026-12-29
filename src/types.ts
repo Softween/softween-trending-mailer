@@ -9,6 +9,7 @@ export interface Env {
   TRIGGER_SECRET: string;
   CONFIRM_SECRET: string;
   PRIORITY_KEYWORDS?: string;
+  PORTFOLIO_PROJECTS?: string;
   UNSUBSCRIBE_BASE_URL?: string;
 }
 

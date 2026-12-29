@@ -6,7 +6,7 @@ import { summarizeReposBatch } from './lib/ai-summarizer';
 import { buildEmailHtml, buildEmailSubject, buildConfirmEmailHtml } from './lib/email-builder';
 import { sendEmail } from './lib/gmail';
 import { generateExecutiveSummary } from './lib/exec-summary';
-import { generatePortfolioMatches, isInternalRecipient } from './lib/portfolio';
+import { generatePortfolioMatches, isInternalRecipient, parsePortfolioProjects } from './lib/portfolio';
 import { saveSnapshot, getActiveSubscribers } from './lib/db';
 import { generateBlogPost, saveBlogPost } from './lib/blog-generator';
 import { parsePriorityKeywords, sortByPriority } from './lib/priority-ranking';
@@ -163,7 +163,7 @@ async function runDigest(env: Env): Promise<{ success: boolean; repoCount: numbe
     // 5.95 Portfolio match: names internal projects and needs, so it goes ONLY to
     // internal mailboxes (see isInternalRecipient); subscribers get it solely when
     // their own address is internal. Null-tolerant like the executive summary.
-    const portfolio = await generatePortfolioMatches(env.AI, digest);
+    const portfolio = await generatePortfolioMatches(env.AI, digest, parsePortfolioProjects(env.PORTFOLIO_PROJECTS));
 
     // 6. Build and send ONE combined email. Weekly/monthly render as compact
     // rows so the single message stays under Gmail's ~102KB clipping threshold.

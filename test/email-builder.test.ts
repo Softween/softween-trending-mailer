@@ -232,8 +232,8 @@ describe('buildEmailHtml', () => {
   describe('portfolio section', () => {
     const match = (i: number, use = `Somut kullanim ${i}`): PortfolioMatch => ({
       repo: `owner/repo-${i}`,
-      projectId: 'glossgo-be',
-      projectLabel: 'glossgo-be',
+      projectId: 'bakery',
+      projectLabel: 'bakery',
       use,
       url: `https://github.com/owner/repo-${i}`,
     });
