@@ -1,5 +1,5 @@
 import type { TrendingDigest } from '../types';
-import { repoText } from './ai-summarizer';
+import { hasForeignLetters, repoText } from './ai-summarizer';
 
 export async function generateBlogPost(
   ai: Ai,
@@ -17,11 +17,11 @@ export async function generateBlogPost(
     .map(r => `- ${r.fullName} (${r.language}, ⭐${r.stars}): ${repoText(r)}`)
     .join('\n');
 
-  const response = await ai.run('@cf/meta/llama-4-scout-17b-16e-instruct', {
+  const request = {
     messages: [
       {
         role: 'system',
-        content: `Sen bir teknoloji blog yazarısın. GitHub'da trend olan projeleri Türkçe olarak özetleyen blog yazıları yazıyorsun. Teknik terimler İngilizce kalabilir. HTML formatında yaz (h2, h3, p, ul, li, strong tagları kullan). Yazı en az 500 kelime olsun. Her projeyi ayrı bir bölümde ele al.`,
+        content: `Sen bir teknoloji blog yazarısın. GitHub'da trend olan projeleri Türkçe olarak özetleyen blog yazıları yazıyorsun. Teknik terimler İngilizce kalabilir. Yalnız Latin alfabesi kullan. HTML formatında yaz (h2, h3, p, ul, li, strong tagları kullan). Yazı en az 500 kelime olsun. Her projeyi ayrı bir bölümde ele al.`,
       },
       {
         role: 'user',
@@ -30,9 +30,16 @@ export async function generateBlogPost(
     ],
     max_tokens: 2000,
     temperature: 0.6,
-  });
+  };
 
-  const content = ((response as { response?: string }).response ?? '').trim();
+  // One more try when the text slips into another script; then no post, the caller logs it.
+  let content = '';
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const response = await ai.run('@cf/meta/llama-4-scout-17b-16e-instruct', request);
+    content = ((response as { response?: string }).response ?? '').trim();
+    if (!hasForeignLetters(content)) break;
+    if (attempt === 2) throw new Error('the post holds letters of another script');
+  }
   const title = `${date} GitHub Trending Özeti: Bugün Öne Çıkan Projeler`;
   const slug = `${date}-github-trending-ozeti`;
   const excerpt = content.replace(/<[^>]*>/g, '').substring(0, 200) + '...';

@@ -92,4 +92,9 @@ describe('parseExecSummaryResponse', () => {
     expect(parseExecSummaryResponse('not json at all')).toBeNull();
     expect(parseExecSummaryResponse('')).toBeNull();
   });
+
+  it('returns null when the text slips into another script', () => {
+    expect(parseExecSummaryResponse('{"overview":"Bir briefに基づいて yazar","themes":[]}')).toBeNull();
+    expect(parseExecSummaryResponse('{"overview":"Ozet","themes":[{"title":"Tema","body":"机能 ekler"}]}')).toBeNull();
+  });
 });

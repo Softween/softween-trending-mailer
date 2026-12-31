@@ -1,5 +1,5 @@
 import type { EnrichedRepo, TrendingDigest } from '../types';
-import { repoText, stripThinkTags } from './ai-summarizer';
+import { hasForeignLetters, repoText, stripThinkTags } from './ai-summarizer';
 
 const AI_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
@@ -67,7 +67,8 @@ export function parseExecSummaryResponse(text: string): ExecutiveSummary | null 
       }
     }
 
-    return { overview: parsed.overview, themes };
+    const summary = { overview: parsed.overview, themes };
+    return hasForeignLetters(JSON.stringify(summary)) ? null : summary;
   } catch {
     return null;
   }

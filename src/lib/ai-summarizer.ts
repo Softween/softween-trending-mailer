@@ -22,6 +22,7 @@ Rules:
 - Explain WHAT the repo does, HOW it works, and WHY it matters
 - Give technical detail, not surface-level descriptions
 - "summary" must be at least 3 sentences in Turkish
+- Write whole sentences in Turkish and only in the Latin alphabet; write Chinese, Japanese, Korean or Cyrillic names in Latin letters
 - "targetAudience" must be specific (not just "Python developers")
 - "highlights" must be real technical features (not star counts)
 - "usageExample" must be a concrete, real-world scenario showing WHERE and HOW someone would use this project. Be specific — mention a job role, a task, and the benefit. Write 2-3 sentences in Turkish.
@@ -65,6 +66,14 @@ function objectEnd(text: string, start: number): number {
   return -1;
 }
 
+/** Letters of a script Turkish text does not use. Greek passes: names and formulas carry it (π, λ). */
+const FOREIGN_LETTER = /(?=\p{L})[^\p{Script=Latin}\p{Script=Greek}\p{Script=Common}]/u;
+
+/** The model at times slips into Japanese, Chinese or another script in the middle of a sentence. */
+export function hasForeignLetters(text: string): boolean {
+  return FOREIGN_LETTER.test(text);
+}
+
 function schemaError(parsed: Record<string, unknown>): string | null {
   if (typeof parsed.summary !== 'string' || parsed.summary.trim() === '') {
     return '"summary" must be a non-empty string';
@@ -75,6 +84,9 @@ function schemaError(parsed: Record<string, unknown>): string | null {
   }
   if (!Array.isArray(parsed.highlights) || !parsed.highlights.every((h: unknown) => typeof h === 'string')) {
     return '"highlights" must be an array of strings';
+  }
+  if (hasForeignLetters(JSON.stringify(parsed))) {
+    return 'the text must be Turkish in the Latin alphabet, without letters of another script';
   }
   return null;
 }

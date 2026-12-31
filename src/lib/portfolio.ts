@@ -1,5 +1,5 @@
 import type { TrendingDigest } from '../types';
-import { stripThinkTags } from './ai-summarizer';
+import { hasForeignLetters, stripThinkTags } from './ai-summarizer';
 
 const AI_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
@@ -117,7 +117,7 @@ export function parsePortfolioResponse(
       const cand = byName.get(repo.trim().toLowerCase());
       const projectId = project.trim();
       const useText = use.trim();
-      if (!cand || !projectIds.has(projectId) || useText === '' || useText.length > MAX_USE_CHARS) continue;
+      if (!cand || !projectIds.has(projectId) || useText === '' || useText.length > MAX_USE_CHARS || hasForeignLetters(useText)) continue;
       if (usedRepos.has(cand.fullName)) continue;
       usedRepos.add(cand.fullName);
       out.push({ repo: cand.fullName, projectId, projectLabel: projectId, use: useText, url: cand.url });

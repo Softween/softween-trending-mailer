@@ -83,6 +83,18 @@ describe('parsePortfolioResponse', () => {
     expect(out?.map((m) => m.repo)).toEqual(['a/three']);
   });
 
+  it('drops a use text that slips into another script', () => {
+    const out = parsePortfolioResponse(
+      JSON.stringify([
+        { repo: 'a/one', project: pid, use: 'Bir briefに基づいて yazar.' },
+        { repo: 'a/two', project: pid, use: 'Bir briefe göre yazar.' },
+      ]),
+      candidates,
+      projects,
+    );
+    expect(out?.map((m) => m.repo)).toEqual(['a/two']);
+  });
+
   it('caps at 5 matches', () => {
     const items = names.map((repo) => ({ repo, project: pid, use: 'ok' }));
     const out = parsePortfolioResponse(JSON.stringify(items), candidates, projects);

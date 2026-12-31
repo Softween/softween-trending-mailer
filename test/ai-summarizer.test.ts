@@ -103,6 +103,21 @@ describe('parseSummaryResponse', () => {
   it('rejects an empty targetAudience, which marks the fallback text', () => {
     expect(parseSummaryResponse('{"summary":"Ozet","targetAudience":" ","highlights":[]}')).toBeNull();
   });
+
+  const reply = { summary: 'Özet', targetAudience: 'Kitle', highlights: ['a'], usageExample: 'Örnek', category: 'AI/ML' };
+  it.each([
+    ['Japanese in the summary', { summary: 'Ajanlar bir briefに基づいて bir film yazar.' }],
+    ['Chinese in the usage example', { usageExample: 'AI 角色合成台 ile poz üretir.' }],
+    ['Korean in a highlight', { highlights: ['Sıfırdan 구현lenen algoritmalar'] }],
+    ['Cyrillic in the audience', { targetAudience: 'MBТИ kullanan ekipler' }],
+  ])('rejects %s', (_name, part) => {
+    expect(parseSummaryResponse(JSON.stringify({ ...reply, ...part }))).toBeNull();
+  });
+
+  it('accepts Turkish letters, symbols, emoji and Greek', () => {
+    const summary = 'İğne, şöför, âlem; “π RuView” → λ, 5 µm, 𝑥² ≤ 3 🚀 ™';
+    expect(parseSummaryResponse(JSON.stringify({ ...reply, summary }))?.summary).toBe(summary);
+  });
 });
 
 describe('stripThinkTags', () => {
@@ -213,6 +228,15 @@ describe('summarizeRepo', () => {
       .mockResolvedValueOnce({ response: summaryJson('Onarildi') });
     await summarizeRepo(ai, fakeDb().db, makeRepo(), null);
     expect(run.mock.calls[1][1].messages.at(-1).content).toContain('targetAudience');
+  });
+
+  it('asks again when the reply slips into another script', async () => {
+    const { run, ai } = fakeAi();
+    run
+      .mockResolvedValueOnce({ response: summaryJson('Bir briefに基づいて yazar.') })
+      .mockResolvedValueOnce({ response: summaryJson('Bir briefe göre yazar.') });
+    expect((await summarizeRepo(ai, fakeDb().db, makeRepo(), null)).summary).toBe('Bir briefe göre yazar.');
+    expect(run.mock.calls[1][1].messages.at(-1).content).toContain('Latin alphabet');
   });
 
   it('retries once when the call itself fails', async () => {
