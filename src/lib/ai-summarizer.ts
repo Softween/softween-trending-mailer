@@ -24,7 +24,7 @@ Rules:
 - "summary" must be at least 3 sentences in Turkish
 - Write whole sentences in Turkish and only in the Latin alphabet; write Chinese, Japanese, Korean or Cyrillic names in Latin letters
 - "targetAudience" must be specific (not just "Python developers")
-- "highlights" must be real technical features (not star counts)
+- "highlights" must be real technical features (not star counts), written in Turkish
 - "usageExample" must be a concrete, real-world scenario showing WHERE and HOW someone would use this project. Be specific — mention a job role, a task, and the benefit. Write 2-3 sentences in Turkish.
 - "category" must be exactly ONE of: "AI/ML", "Web Dev", "DevOps", "Mobile", "Data", "Security", "CLI Tool", "Finance", "Game", "Education", "Other"
 
